@@ -1631,10 +1631,13 @@ struct Index {
       const packer = image.createImagePacker();
       const buf: ArrayBuffer = await packer.packToData(pm, { format: 'image/jpeg', quality: 90 });
       const destPath: string = `${context.filesDir}/avatar_${Date.now()}.jpg`;
-      const fd: fileIo.File = fileIo.openSync(destPath,
+      const fd: fileIo.File = await fileIo.open(destPath,
         fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE | fileIo.OpenMode.TRUNC);
-      fileIo.writeSync(fd.fd, buf);
-      fileIo.closeSync(fd.fd);
+      try {
+        await fileIo.write(fd.fd, buf);
+      } finally {
+        await fileIo.close(fd.fd);
+      }
       const avatarUri: string = fileUri.getUriFromPath(destPath);
       const ok = await this.view.vm.setAvatar(avatarUri);
       if (!ok) {
